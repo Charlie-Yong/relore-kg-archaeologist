@@ -439,12 +439,14 @@ def test_general_decision_paths_idf_and_1hop_expansion():
     assert file_id in {eid for p in with_change for eid in p["entity_ids"]}
 
 
-def test_graphql_closes_collection_and_validation(tmp_path):
+def test_graphql_closes_collection_validation_and_answer(tmp_path, monkeypatch):
     # Mutation must be rejected even on https://api.github.com/graphql
-    import pytest
+    from contextlib import nullcontext
+    from types import SimpleNamespace
 
     from historykg import collector
     from historykg.contracts import SourceDocument_v1
+    from historykg.graph.store import read_package
     from historykg.ids import entity_id
     from historykg.ingest.capture import finalize_relations, map_capture
     from historykg.io import make_source, read_json, read_jsonl, validate_dataset, write_manifest
@@ -467,6 +469,7 @@ def test_graphql_closes_collection_and_validation(tmp_path):
     gql_body = {
         "data": {
             "repository": {
+                "i6": {"__typename": "Issue", "number": 6, "closed": True},
                 "i7": {
                     "__typename": "Issue",
                     "number": 7,
@@ -521,7 +524,7 @@ def test_graphql_closes_collection_and_validation(tmp_path):
                     "id": 1008,
                     "number": 8,
                     "title": "Fix #7",
-                    "body": "Squash fix",
+                    "body": "Closes #7.\n" + "Review details.\n" * 1200,
                     "state": "closed",
                     "html_url": "https://github.com/example/toy/pull/8",
                     "user": {"login": "bob"},
@@ -539,12 +542,54 @@ def test_graphql_closes_collection_and_validation(tmp_path):
     meta = read_json(root / "manifest.json")
     write_manifest(root, **{k: v for k, v in meta.items() if k not in {"files", "sources"}})
     relations = read_jsonl(root / "p1/relations.jsonl")
-    assert any(
-        r["type"] == "Closes"
+    (closure,) = (
+        r for r in relations
+        if r["type"] == "Closes"
         and r["from_id"] == entity_id("PullRequest", "example/toy", 8)
         and r["to_id"] == entity_id("Issue", "example/toy", 7)
         and r["method"] == "github_api"
-        for r in relations
     )
     val = validate_dataset(root)
     assert val["status"] == "ok", val
+
+    package = read_package(root)
+    package["retrieval_index"] = {"backend": "sqlite"}
+    graph = SimpleNamespace(
+        snapshot=lambda _dataset: package,
+        paths=lambda *_args, **_kwargs: [{
+            "relation_ids": [closure["id"]],
+            "entity_ids": [closure["from_id"], closure["to_id"]],
+        }],
+    )
+    monkeypatch.setattr("historykg.query.service.GraphStore", lambda _cfg: nullcontext(graph))
+    monkeypatch.setattr("historykg.query.service.verify_index", lambda *_args: None)
+    monkeypatch.setattr("historykg.query.service.retrieve", lambda *_args, **_kwargs: {
+        "backend": {}, "source_ids": [],
+        "scores": {s["source_id"]: 1 for s in package["sources"]},
+    })
+
+    def model_stub(request, *, budget, validator):
+        payload = json.loads(request["body"]["messages"][-1]["content"])
+        first = payload["context"][0]
+        assert "官方关闭记录" in first["title"]
+        assert json.loads(first["quote"])["number"] == 7
+        assert "官方关闭记录" in payload["retrieval_notices"][0]
+        parsed = {"claims": [{"text": "PR #8 关闭了 Issue #7", "passages": [1]}], "gaps": []}
+        validator(parsed)
+        return {"status": "ok", "parsed": parsed, "run_id": request["run_id"],
+                "usage": {}, "cache_hit": False}
+
+    monkeypatch.setattr("historykg.llm.answer.run_request", model_stub)
+    request = {"dataset_id": "d_gql", "question": "哪个 PR 关闭了 Issue #7？",
+               "filters": {"answer_mode": "fast"}}
+    result = query(request, config={"graph_expand_seeds": False})
+    assert result.status == "ok", result.error
+    (eid,) = result.claims[0]["evidence_ids"]
+    proof = next(e for e in result.evidence if e["evidence_id"] == eid)
+    origin = next(s for s in package["sources"] if s["source_id"] == proof["source_id"])
+    assert proof["quote"] == origin["text"][proof["start"]:proof["end"]]
+    assert proof["url"] == "https://api.github.com/graphql"
+    assert proof["detail_url"] == "https://github.com/example/toy/issues/7"
+
+    text_only = prepare_query(request, config={"system": "A", "graph_expand_seeds": False})
+    assert not text_only["paths"] and not text_only["retrieval_notices"]

@@ -16,10 +16,14 @@
   "qa_results": {
     "A_v2": {
       "accuracy": 0.6923,
+      "answer_cache_hit_questions": [],
+      "answer_cache_unknown_questions": [],
       "max": 13,
       "median_seconds": 3.06,
+      "median_seconds_without_answer_cache": 3.06,
       "per_question": [
         {
+          "answer_cache_hit": false,
           "category": "release_date",
           "citations": 1,
           "id": "BL1",
@@ -35,6 +39,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "closes_merge_change",
           "citations": 3,
           "id": "BL2",
@@ -51,6 +56,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "pr_release_membership",
           "citations": 2,
           "id": "BL3",
@@ -66,6 +72,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "code_behavior",
           "citations": 3,
           "id": "BL4",
@@ -81,6 +88,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "decision_or_pr_rationale",
           "citations": 10,
           "id": "BL5",
@@ -96,6 +104,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "false_premise_abstention",
           "citations": 0,
           "id": "BL6",
@@ -112,14 +121,23 @@
         }
       ],
       "score": 9,
-      "total_citations": 19
+      "total_citations": 19,
+      "uncached_question_count": 6
     },
     "B_v2_fast": {
       "accuracy": 0.9231,
+      "answer_cache_hit_questions": [
+        "BL1",
+        "BL4",
+        "BL6"
+      ],
+      "answer_cache_unknown_questions": [],
       "max": 13,
       "median_seconds": 1.48,
+      "median_seconds_without_answer_cache": 3.33,
       "per_question": [
         {
+          "answer_cache_hit": true,
           "category": "release_date",
           "citations": 51,
           "id": "BL1",
@@ -135,6 +153,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "closes_merge_change",
           "citations": 49,
           "id": "BL2",
@@ -151,6 +170,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "pr_release_membership",
           "citations": 50,
           "id": "BL3",
@@ -166,6 +186,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": true,
           "category": "code_behavior",
           "citations": 41,
           "id": "BL4",
@@ -181,6 +202,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "decision_or_pr_rationale",
           "citations": 47,
           "id": "BL5",
@@ -196,6 +218,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": true,
           "category": "false_premise_abstention",
           "citations": 39,
           "id": "BL6",
@@ -212,9 +235,11 @@
         }
       ],
       "score": 12,
-      "total_citations": 277
+      "total_citations": 277,
+      "uncached_question_count": 3
     }
   },
+  "question_design": "Some questions and rubrics use known facts selected from the constructed graph and frozen sources.",
   "relation_counts": {
     "ABOUT": 151,
     "Authored": 137,

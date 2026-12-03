@@ -1,7 +1,7 @@
 # 共享模型通道、抽取和统一回答器
 
-P4维护`historykg.llm`和`historykg.extract`。公共记录、ID和证据定位复用P1，
-唯一构建编排仍为P1。生产凭据只读取`DEEPSEEK_API_KEY`；请求文件不保存密钥或认证头。
+P4 维护 `historykg.llm` 和 `historykg.extract`。公共记录、ID 和证据定位复用 P1，
+构建仍由 P1 编排。模型网关根据直连 DeepSeek 或百炼通道读取本机凭据，请求记录只保存运行所需的非密钥信息。
 模型配置见[样例](../../config/model.example.json)。评审由P6显式提供独立配置和提示。
 
 ## 2026-11-26 v2 升级摘要
@@ -10,7 +10,9 @@ P4维护`historykg.llm`和`historykg.extract`。公共记录、ID和证据定位
 - **决定抽取去噪（`PROMPT_V2`）**：排除 Dependabot/Bot 依赖例行升级并强制区分「提议」与「维护者采纳」。在 `orig30` 上精确率从 `40.0%` 升至 `66.7%`（F1 `0.4651 → 0.6061`、Bot 误报 `8 → 0`）；在不相交盲测集 `heldout20`（含 1 条未决参考，按 `reference_complete=False` 严格留空总指标）上条件精确率从 `52.9%` 升至 `75.0%`、Bot 误报 `6 → 0`。
 - **实际费用记录**：2026-11-26 Phase 2 全部实验（435 次调用）实支 `7.261228 CNY`，加上 `v7` 冷启动 6 题实测 `0.055832 CNY`，合计 `7.317060 CNY`；详见 [v2 实验汇总索引](../../evaluation/itsdangerous-v2-20261126/README.md)。
 
-## 调用
+ItsDangerous 现场主图沿用 11 月 16 日冻结的 v1 决定记录。v2 抽取用于后续两组样本对照与 Blinker 建图。另建图如需用新版抽取，项目配置需显式指定 `model.prompt_version: "v2"`。
+
+## 调用示例与旧 Flask 账本记录
 
 ~~~python
 from pathlib import Path
@@ -43,7 +45,7 @@ HTTP结果继续占原预留。金额用Decimal逐attempt向上取整到微元�
 已固定上限不能通过
 新实例提高；`lower_ceiling()`只允许降低有效上限。2026-10-30用户追加10元后，主代理
 本地审计文件`.local/execution/budget_extension_20261030T072516Z.json`记录授权上限
-由10元扩展为20元、有效ceiling为19.84元，历史费用未清零；当前本地审计余量为
+由10元扩展为20元、有效ceiling为19.84元，历史费用未清零；当时的本地审计余量为
 11.466488元。此前165次历史尝试的原子对账仍保留在账本与
 [历史核算摘要](../../deliveries/P4/2026-10-30/budget_reconciliation.json)中，
 不能把旧快照的1.466488元余额继续当作当前余额。本轮最终回答链审计没有新增模型请求。
@@ -114,14 +116,14 @@ source_id/start/end/quote及标题、URL、作者、时间等白名单字段；�
 entity.type、relation.type和properties.display_name/key做通用展示；因此新类型无需新增
 模型调用。若同一冻结来源的同一偏移出现不同quote，仍按上文判为数据不一致。
 
-## 当前实测与复现边界
+## 2026-10-30 Flask 实测与复现边界（历史）
 
 2026-10-30最小真实请求返回model=`deepseek-flash`，thinking明确disabled，82输入/5输出。
 官方文档映射版本为DeepSeek-V4.1-Flash-1017；响应仅返回别名，不能声称响应给出了完整版本。
 开发旧试跑主题6133的新抽取与回答记录见[P4交接](../../deliveries/P4/2026-10-30/handoff.md)。
 缓存重放不发新请求；修改提示后的实际效果单独用新真实请求验证。P6正式冻结实验已完成：
 测试集抽取Precision/Recall/F1为0.568/0.962/0.714，理由覆盖13/15；A/B事实覆盖为
-0.600/0.740，配对差0.157，但bootstrap区间[-0.122,0.457]跨零。共享账本当前授权
+0.600/0.740，配对差0.157，但bootstrap区间[-0.122,0.457]跨零。该轮共享账本授权
 20元、有效上限19.84元，历史已入账8.373512元；追加后的本地审计余量为11.466488元。
 逐项分母、限制和复算入口见
 [正式汇总](../../evaluation/results/formal_summary.json)与

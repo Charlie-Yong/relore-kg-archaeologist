@@ -1,7 +1,8 @@
-"""Zero-code-change second-repository generalization evaluation on pallets-eco/blinker."""
+"""Validate zero-code-change migration and known graph facts on pallets-eco/blinker."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -9,11 +10,16 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from statistics import median
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from budget_guard import budget_config, spend_summary
-from eval_qa_v2 import judge_answer, verify_citations
+from eval_qa_v2 import (
+    answer_cache_hit,
+    answer_latency,
+    audit_saved_latency,
+    judge_answer,
+    verify_citations,
+)
 
 from historykg import collector
 from historykg.contracts import BuildRequest_v1
@@ -29,6 +35,7 @@ OUT_DIR = Path(__file__).resolve().parent
 LOCAL_BLINKER = ROOT / ".local/itsdangerous-v2-20261126/blinker_run"
 ANSWER_ROUTE = "bailian/deepseek-v4.1-flash-1017"
 REPO_URL = "https://github.com/pallets-eco/blinker"
+QUESTION_DESIGN = "Some questions and rubrics use known facts selected from the constructed graph and frozen sources."
 
 
 def load_github_token() -> None:
@@ -52,6 +59,19 @@ def wait_job(job_id: str, cfg: dict, timeout: float = 900.0) -> dict:
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--audit-saved", action="store_true",
+        help="Recalculate latency from saved receipts without model calls.",
+    )
+    if parser.parse_args().audit_saved:
+        path = OUT_DIR / "blinker-generalization.json"
+        summary = read_json(path)
+        summary["question_design"] = QUESTION_DESIGN
+        audit_saved_latency(summary["qa_results"], LOCAL_BLINKER / "qa_records", LOCAL_BLINKER / "qa_queries")
+        write_json(path, summary)
+        return
+
     load_github_token()
     LOCAL_BLINKER.mkdir(parents=True, exist_ok=True)
     db_url = f"sqlite:///{(LOCAL_BLINKER / 'blinker_discussion.sqlite3').as_posix()}"
@@ -303,6 +323,7 @@ def main():
                     "category": item["category"],
                     "status": rec["status"],
                     "seconds": rec["seconds"],
+                    "answer_cache_hit": answer_cache_hit(rec, LOCAL_BLINKER / "qa_queries"),
                     "paths": len(rec.get("paths", [])),
                     "citations": cit["total"],
                     **jd,
@@ -315,7 +336,7 @@ def main():
             "score": tot_s,
             "max": tot_m,
             "accuracy": round(tot_s / tot_m, 4),
-            "median_seconds": round(median(r["seconds"] for r in rows), 2),
+            **answer_latency(rows),
             "total_citations": sum(r["citations"] for r in rows),
             "per_question": rows,
         }
@@ -328,6 +349,7 @@ def main():
         "relation_counts": dict(rel_counts),
         "closes_edges": rel_counts.get("Closes", 0),
         "claims_to_close_edges": rel_counts.get("ClaimsToClose", 0),
+        "question_design": QUESTION_DESIGN,
         "qa_results": arm_summaries,
         "spend": spend_summary(),
     }

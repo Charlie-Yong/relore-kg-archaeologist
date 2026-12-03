@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -206,6 +207,41 @@ def run_arm_query(tag: str, qid: str, question: str, *, system: str, answer_cfg:
     return dumped
 
 
+def answer_cache_hit(record: dict, queries_dir: Path) -> bool | None:
+    run_dir = record.get("artifacts", {}).get("query_run")
+    if not run_dir:
+        return None
+    path = Path(run_dir) / "retrieval.json"
+    if not path.is_file():
+        path = queries_dir / Path(run_dir).name / "retrieval.json"
+    if not path.is_file():
+        return None
+    flag = (read_json(path).get("answer") or {}).get("cache_hit")
+    return flag if isinstance(flag, bool) else None
+
+
+def answer_latency(rows: list[dict]) -> dict:
+    uncached = [r["seconds"] for r in rows if r["answer_cache_hit"] is False]
+    return {
+        "median_seconds": round(median(r["seconds"] for r in rows), 2),
+        "answer_cache_hit_questions": [r["id"] for r in rows if r["answer_cache_hit"] is True],
+        "answer_cache_unknown_questions": [r["id"] for r in rows if r["answer_cache_hit"] is None],
+        "uncached_question_count": len(uncached),
+        "median_seconds_without_answer_cache": round(median(uncached), 2) if uncached else None,
+    }
+
+
+def audit_saved_latency(results: dict, records_dir: Path, queries_dir: Path, *, prefix: str = "") -> None:
+    for arm, result in results.items():
+        rows = result["per_question"]
+        for row in rows:
+            record = read_json(records_dir / f"{prefix}{arm}-{row['id']}.json")
+            if (record["seconds"], record["status"]) != (row["seconds"], row["status"]):
+                raise ValueError(f"Saved run differs for {arm} {row['id']}")
+            row["answer_cache_hit"] = answer_cache_hit(record, queries_dir)
+        result.update(answer_latency(rows))
+
+
 def format_answer_for_judge(record: dict) -> dict | str:
     refs = {e["evidence_id"]: e for e in record.get("evidence", [])}
     claims = [
@@ -335,6 +371,20 @@ def compute_codex_e_audit(orig_summary: dict) -> dict:
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--audit-saved-unseen", action="store_true",
+        help="Recalculate unseen latency from saved receipts without model calls.",
+    )
+    if parser.parse_args().audit_saved_unseen:
+        path = OUT_DIR / "qa-unseen-summary.json"
+        summary = read_json(path)
+        audit_saved_latency(
+            summary["results"], LOCAL_QA / "records", LOCAL_QA / "queries", prefix="unseen-",
+        )
+        write_json(path, summary)
+        return
+
     sources_by_id = {s["source_id"]: s for s in read_jsonl(FROZEN_DS / "sources.jsonl")}
     cfg = load_base_config()
     proto = read_json(FINAL_DIR / "qa-protocol.json")
@@ -448,6 +498,7 @@ def main():
                     "category": item["category"],
                     "status": rec["status"],
                     "seconds": rec["seconds"],
+                    "answer_cache_hit": answer_cache_hit(rec, LOCAL_QA / "queries"),
                     "paths": len(rec.get("paths", [])),
                     "citations": cit["total"],
                     **jd,
@@ -460,7 +511,7 @@ def main():
             "score": tot_s,
             "max": tot_m,
             "accuracy": round(tot_s / tot_m, 4),
-            "median_seconds": round(median(r["seconds"] for r in rows), 2),
+            **answer_latency(rows),
             "total_citations": sum(r["citations"] for r in rows),
             "per_question": rows,
         }

@@ -8,23 +8,22 @@ P5页面仅调用P1构建和P2查询；资料采集、任务编排、图查询�
 - **双模切换与实机可观测性**：支持 **「快速实证（推荐 · 秒级）」**（默认 `B_v2_fast_nothink`）与 **「深度思考」** 切换，新增 4 枚一键场景按钮、4 项毫秒级实时遥测（子图检索 ms / 有据问答 ms / 证据路径数 / 核验原文数）、五级证据强度徽章与默认展开的 Top-2 原文卡片。
 - **双防翻车兜底**：`materials/itsdangerous-replay.json`（及仓内 `.local/full-history-itsdangerous/itsdangerous-replay.json`）已升级为 `B_v2_fast_nothink` 的 6 题实测离线回放，断网时可通过 `HISTORYKG_REPLAY_FILE` 秒级切换；详细操作见 [操作与讲稿](../../demo/final/ItsDangerous-操作与讲稿.md) · [答辩追问小抄](../../demo/final/答辩追问应答小抄.md) · [v2 实验汇总索引](../../evaluation/itsdangerous-v2-20261126/README.md)。
 
-## 启动
+## 从仓库启动 URL 建图页面
 
-在仓库根目录按锁文件安装依赖。一次配置由安装者完成，普通使用只输入仓库URL。
+课堂 v10 从压缩包启动，以[现行操作与讲稿](../../demo/final/ItsDangerous-操作与讲稿.md)为准。下面命令用于从 URL 建新图，在仓库根目录按 `requirements.txt` 安装依赖。一次配置由安装者完成，普通使用只输入仓库 URL。
 `HISTORYKG_PROJECT_CONFIG`指向P1项目配置；凭据仍由P1/P4后端从本机环境读取。
 
 macOS：
 
 ```text
 export HISTORYKG_PROJECT_CONFIG=/实际位置/project.json
-PYTHONPATH=vendor/relore:. .venv/bin/python -m streamlit run app/main.py --server.address 127.0.0.1
+.venv/bin/python -m streamlit run app/main.py --server.address 127.0.0.1
 ```
 
 Windows PowerShell：
 
 ```powershell
 $env:HISTORYKG_PROJECT_CONFIG = "C:\实际位置\project.json"
-$env:PYTHONPATH = "vendor/relore;."
 .venv\Scripts\python.exe -m streamlit run app/main.py --server.address 127.0.0.1
 ```
 
@@ -60,7 +59,7 @@ job为公共BuildJob，queries为同一dataset_id的公共QueryResult。
 只读取已存作业/响应，保存原query/model运行ID、文件SHA-256及保存时间；拒收未就绪、跨版本和toy。
 这些是演示安装者命令，普通用户仍只填写URL和自然语言问题。
 
-## 本轮验证
+## 2026-10-30 Flask 原型验证（历史）
 
 `python -m pytest tests/test_app.py tests/test_app_replay.py -q`：21项通过。使用明确的合成后端响应，覆盖七种构建状态、
 四种查询状态、所有claims顺序、空claims仍保留关系链、刷新/恢复及冻结重放无在线调用。
@@ -82,7 +81,7 @@ A/B结果，并明确bootstrap区间跨零和正确弃答率N/A。五页逐页�
 [formal_results_validation.json](../../deliveries/P5/2026-10-30/formal_results_validation.json)。
 具体版本、任务与待验收项统一记录于[P5 handoff](../../deliveries/P5/2026-10-30/handoff.md)。
 
-## 期末汇报可提交版
+## 2026-10-30 Flask 十页汇报（历史）
 
 基于最终冻结数据和P6公开汇总制作了10页期末汇报：
 
@@ -90,7 +89,6 @@ A/B结果，并明确bootstrap区间跨零和正确弃答率N/A。五页逐页�
 - `demo/final/讲稿.md`
 - `demo/final/演示步骤.md`
 - `demo/final/材料说明.md`
-- `demo/final/previews/slide-01.png`至`slide-10.png`
 - `deliveries/P5/2026-10-30/final_presentation_validation.json`
 
 第4页按新增契约1.4.2加入Developer/Function与Authored/Merged/Defines，并明确真实冻结只读重放
@@ -112,9 +110,9 @@ PR合并与Release可达是不同强度的证据，`class`不冒充Function。
 最终PPTX已经macOS Microsoft PowerPoint 16.113.4原生打开、导出10页PDF、按2倍比例渲染并复核；
 包结构、几何、字体、3个原生表格、1个原生图表、10份notes、页数与新版第6页均通过，
 未发现裁切或重叠。这不替代Windows字体替换、WPS（可选）和正式课堂彩排；
-姓名、学号、职责确认及组内互评按当前要求留空。
-P2已在真实Neo4j完成扩展分片四跳验收；
-当前生产图仍为旧1.4.1，新增实体来自真实新数据版本重放。公开验收记录为提交
+该历史课件的姓名、学号、职责确认及组内互评留空。
+P2 当时已在真实 Neo4j 完成扩展分片四跳验收。
+当时的生产图为 1.4.1，新增实体来自新数据重放。公开验收记录为提交
 `19602e6`，真实Neo4j/PostgreSQL回归26 passed，PR #6096两条方向路径均通过。
 
 ### 回答与图谱

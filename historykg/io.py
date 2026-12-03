@@ -364,6 +364,19 @@ def api_closer_matches(closer: dict, repo: str, number: int) -> bool:
     )
 
 
+def graphql_issue_closed_by(row: dict, repo: str, issue: int, pr: int) -> bool:
+    return (
+        row.get("__typename") == "Issue"
+        and row.get("number") == issue
+        and row.get("closed") is True
+        and str((row.get("repository") or {}).get("nameWithOwner", "")).lower() == repo
+        and any(
+            api_closer_matches(node, repo, pr)
+            for node in (row.get("closedByPullRequestsReferences") or {}).get("nodes", [])
+        )
+    )
+
+
 def _api_relation_supported(kind, left, right, refs, sources):
     """Bind official event/merge evidence to its actual endpoints, not isolated tokens."""
     if not left or not right:
@@ -417,22 +430,10 @@ def _api_relation_supported(kind, left, right, refs, sources):
                 )
                 if obj.get("event") == "closed" and issue_match and (closer_match or commit_match):
                     return True
-                if (
-                    endpoint == "https://api.github.com/graphql"
-                    and obj.get("__typename") == "Issue"
-                    and obj.get("number") == issue
-                    and obj.get("closed") is True
-                    and str((obj.get("repository") or {}).get("nameWithOwner", "")).lower()
-                    == left["repo"]
+                if endpoint == "https://api.github.com/graphql" and graphql_issue_closed_by(
+                    obj, left["repo"], issue, pr_number
                 ):
-                    closing_nodes = (obj.get("closedByPullRequestsReferences") or {}).get(
-                        "nodes", []
-                    )
-                    if any(
-                        api_closer_matches(node, left["repo"], pr_number)
-                        for node in closing_nodes
-                    ):
-                        return True
+                    return True
     return False
 
 

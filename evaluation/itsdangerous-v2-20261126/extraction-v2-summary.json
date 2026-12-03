@@ -2,6 +2,110 @@
   "dataset_id": "dataset:0c94c5af1f7f64c628c4a7fe05b496647ad8ef760e18eee01287fd43f1ea3ef2",
   "draft_model": "bailian/deepseek-v4.1-flash-1017",
   "heldout20": {
+    "coverage_audit": {
+      "arms": {
+        "v1": {
+          "end_to_end_fn_in_failed_units": 3,
+          "failed_model_chunks": 2,
+          "failed_unit_ids": [
+            "SourceUnit:b0ae23595252db9394fcae089412d9e04f8c56501536d689de69d6c5b7b53a3e",
+            "SourceUnit:b707fa835e932c892e3ec4c31c8d9ef78d5c63186dceef1324f8af16e3639aa2"
+          ],
+          "fully_covered_unit_rate": 0.9,
+          "fully_covered_units": 18,
+          "no_model_chunk_unit_ids": [],
+          "recorded_model_chunks": 20,
+          "selected_units": 20,
+          "source_run_status": "partial",
+          "successful_chunk_rate": 0.9,
+          "successful_model_chunks": 18
+        },
+        "v2": {
+          "end_to_end_fn_in_failed_units": 0,
+          "failed_model_chunks": 0,
+          "failed_unit_ids": [],
+          "fully_covered_unit_rate": 1.0,
+          "fully_covered_units": 20,
+          "no_model_chunk_unit_ids": [],
+          "recorded_model_chunks": 20,
+          "selected_units": 20,
+          "source_run_status": "ok",
+          "successful_chunk_rate": 1.0,
+          "successful_model_chunks": 20
+        }
+      },
+      "end_to_end_references_matched_only_by": {
+        "v1": 1,
+        "v2": 1
+      },
+      "shared_success": {
+        "reference_complete": false,
+        "units": 18,
+        "unresolved_references": 1,
+        "v1": {
+          "f1": null,
+          "fn": 2,
+          "fp": 8,
+          "precision": null,
+          "precision_ci95": [
+            0.3096,
+            0.7383
+          ],
+          "predictions": 17,
+          "rationale_ci95": [
+            0.2307,
+            0.8824
+          ],
+          "rationale_coverage": null,
+          "rationale_covered": 3,
+          "rationale_eligible": 5,
+          "recall": null,
+          "recall_ci95": [
+            0.523,
+            0.9486
+          ],
+          "references": 11,
+          "resolved_reference_rates": {
+            "f1": 0.6429,
+            "precision": 0.5294,
+            "rationale_coverage": 0.6,
+            "recall": 0.8182
+          },
+          "tp": 9
+        },
+        "v2": {
+          "f1": null,
+          "fn": 3,
+          "fp": 3,
+          "precision": null,
+          "precision_ci95": [
+            0.4344,
+            0.9025
+          ],
+          "predictions": 11,
+          "rationale_ci95": [
+            0.3755,
+            0.9638
+          ],
+          "rationale_coverage": null,
+          "rationale_covered": 4,
+          "rationale_eligible": 5,
+          "recall": null,
+          "recall_ci95": [
+            0.4344,
+            0.9025
+          ],
+          "references": 11,
+          "resolved_reference_rates": {
+            "f1": 0.7273,
+            "precision": 0.7273,
+            "rationale_coverage": 0.8,
+            "recall": 0.7273
+          },
+          "tp": 8
+        }
+      }
+    },
     "disjoint_from_orig30": true,
     "seed": "itsdangerous-v2-heldout20-20261126",
     "units": 20,
@@ -243,6 +347,104 @@
   },
   "judge_model": "bailian/glm-5.3",
   "orig30": {
+    "coverage_audit": {
+      "arms": {
+        "v1": {
+          "end_to_end_fn_in_failed_units": 0,
+          "failed_model_chunks": 1,
+          "failed_unit_ids": [
+            "SourceUnit:97032d4a32576f3b3f60e8a1abd49a167c61ccd0e3c82465d54aec6514778160"
+          ],
+          "fully_covered_unit_rate": 0.9333,
+          "fully_covered_units": 28,
+          "no_model_chunk_unit_ids": [
+            "SourceUnit:8f092543c932e79aa0aec9c73164def869cf38b9514e4afe8a44ff2580348b73"
+          ],
+          "recorded_model_chunks": 29,
+          "selected_units": 30,
+          "source_run_status": "partial",
+          "successful_chunk_rate": 0.9655,
+          "successful_model_chunks": 28
+        },
+        "v2": {
+          "end_to_end_fn_in_failed_units": 7,
+          "failed_model_chunks": 2,
+          "failed_unit_ids": [
+            "SourceUnit:2be8be264450e9f1375b2d1bbc7487399b54d5e62ac8eefcb6273ab903178fe6",
+            "SourceUnit:9ab4eacfc7a1ee203b8a9c7499c71998e59558f6bbb7ea71d13dfd6711c49b25"
+          ],
+          "fully_covered_unit_rate": 0.9,
+          "fully_covered_units": 27,
+          "no_model_chunk_unit_ids": [
+            "SourceUnit:8f092543c932e79aa0aec9c73164def869cf38b9514e4afe8a44ff2580348b73"
+          ],
+          "recorded_model_chunks": 29,
+          "selected_units": 30,
+          "source_run_status": "partial",
+          "successful_chunk_rate": 0.931,
+          "successful_model_chunks": 27
+        }
+      },
+      "end_to_end_references_matched_only_by": {
+        "v1": 4,
+        "v2": 4
+      },
+      "shared_success": {
+        "reference_complete": true,
+        "units": 26,
+        "unresolved_references": 0,
+        "v1": {
+          "f1": 0.375,
+          "fn": 5,
+          "fp": 15,
+          "precision": 0.2857,
+          "precision_ci95": [
+            0.1381,
+            0.4996
+          ],
+          "predictions": 21,
+          "rationale_ci95": [
+            0.1682,
+            0.6873
+          ],
+          "rationale_coverage": 0.4,
+          "rationale_covered": 4,
+          "rationale_eligible": 10,
+          "recall": 0.5455,
+          "recall_ci95": [
+            0.2801,
+            0.7873
+          ],
+          "references": 11,
+          "tp": 6
+        },
+        "v2": {
+          "f1": 0.7692,
+          "fn": 1,
+          "fp": 5,
+          "precision": 0.6667,
+          "precision_ci95": [
+            0.4171,
+            0.8482
+          ],
+          "predictions": 15,
+          "rationale_ci95": [
+            0.5958,
+            0.9821
+          ],
+          "rationale_coverage": 0.9,
+          "rationale_covered": 9,
+          "rationale_eligible": 10,
+          "recall": 0.9091,
+          "recall_ci95": [
+            0.6226,
+            0.9838
+          ],
+          "references": 11,
+          "tp": 10
+        }
+      }
+    },
     "units": 30,
     "v1": {
       "f1": 0.4651,

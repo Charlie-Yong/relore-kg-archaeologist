@@ -10,6 +10,8 @@ from collections import Counter
 from datetime import UTC, datetime
 from urllib.parse import quote
 
+from historykg.io import graphql_issue_closed_by
+
 from .retrieval import PATH_PATTERN, decision_terms
 
 NUMBER = re.compile(r"(?:#\s*|\b(?:issue|pr|pull request)\s+)(\d+)(?![0-9])", re.I)
@@ -45,6 +47,7 @@ CUTOFF = re.compile(
     r"(\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:\d\d))?)",
     re.I,
 )
+CLOSURE = re.compile(r"关闭|关掉|\bclos(?:e[sd]?|ing)\b", re.I)
 
 
 def search_intent(question):
@@ -95,35 +98,78 @@ def instant(value):
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
+def _array_objects(text):
+    """Decode each top-level JSON object while retaining its exact source span."""
+    if not text.lstrip().startswith("["):
+        return
+    decoder = json.JSONDecoder()
+    pos = text.index("[") + 1
+    while pos < len(text):
+        while pos < len(text) and (text[pos].isspace() or text[pos] == ","):
+            pos += 1
+        if pos == len(text) or text[pos] == "]":
+            break
+        try:
+            row, end = decoder.raw_decode(text, pos)
+        except ValueError:
+            break
+        if isinstance(row, dict):
+            yield row, pos, end
+        pos = end
+
+
 def release_records(sources, repo, cutoff):
     """Find offsets of individual Release objects, including paginated frozen responses."""
     url = "https://api.github.com/repos/" + repo + "/releases"
-    decoder = json.JSONDecoder()
     for source in sources:
         if source["kind"] != "api_response" or source["url"].split("?")[0] != url:
             continue
-        text = source["text"]
-        if not text.lstrip().startswith("["):
-            continue
-        pos = text.index("[") + 1
-        while pos < len(text):
-            while pos < len(text) and (text[pos].isspace() or text[pos] == ","):
-                pos += 1
-            if pos == len(text) or text[pos] == "]":
-                break
-            try:
-                row, end = decoder.raw_decode(text, pos)
-            except ValueError:
-                break
-            published = instant(row.get("published_at")) if isinstance(row, dict) else None
+        for row, start, end in _array_objects(source["text"]):
+            published = instant(row.get("published_at"))
             if (
                 published
                 and row.get("tag_name")
                 and (cutoff is None or published <= cutoff)
                 and not row.get("draft")
             ):
-                yield row, source, pos, end
-            pos = end
+                yield row, source, start, end
+
+
+def official_closure_passages(package, paths, subject_ids):
+    """Bring forward the single Issue object that supports an official Closes edge."""
+    repo = package["manifest"]["repo"]
+    related = {rid for path in paths for rid in path["relation_ids"]}
+    subjects = set(subject_ids)
+    entities = {e["id"]: e for e in package["entities"]}
+    evidence = {e["evidence_id"]: e for e in package["evidence"]}
+    sources = {s["source_id"]: s for s in package["sources"]}
+    passages = {}
+    for relation in package["relations"]:
+        left, right = relation["from_id"], relation["to_id"]
+        if (
+            relation["id"] not in related or relation["type"] != "Closes"
+            or relation["method"] != "github_api" or subjects.isdisjoint((left, right))
+        ):
+            continue
+        pr = entities[left]["properties"].get("number", entities[left]["key"])
+        issue = entities[right]["properties"].get("number", entities[right]["key"])
+        for eid in relation["evidence_ids"]:
+            item = evidence.get(eid, {})
+            source = sources.get(item.get("source_id"))
+            if not source or source["kind"] != "api_response" or (
+                (source.get("api_metadata") or {}).get("endpoint", source["url"])
+                != "https://api.github.com/graphql"
+            ):
+                continue
+            for row, start, end in _array_objects(item["quote"]):
+                if graphql_issue_closed_by(row, repo, issue, pr):
+                    start, end = start + item["start"], end + item["start"]
+                    passages[(source["source_id"], start, end)] = fragment(
+                        source, start, end, f"GitHub 官方关闭记录 · Issue #{issue}",
+                        f"https://github.com/{repo}/issues/{issue}",
+                    )
+                    break
+    return list(passages.values())
 
 
 def release_fragment(row, source, start, end, compact):

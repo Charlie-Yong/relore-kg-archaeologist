@@ -22,10 +22,12 @@ from .frozen_index import (
     verify_index,
 )
 from .history_evidence import (
+    CLOSURE,
     SNAPSHOT,
     decision_passages,
     decision_paths,
     historical_passages,
+    official_closure_passages,
     search_intent,
     targeted_paths,
 )
@@ -613,6 +615,17 @@ def prepare_query(request, *, config: dict | None = None) -> dict:
                     candidates = [
                         *focal, *(c for c in candidates if c["source_id"] not in prioritized)
                     ]
+            if paths and resolved_seeds and CLOSURE.search(question):
+                official = official_closure_passages(package, paths, resolved_seeds)
+                if official:
+                    prioritized = {c["source_id"] for c in official}
+                    candidates = [
+                        *official, *(c for c in candidates if c["source_id"] not in prioritized)
+                    ]
+                    retrieval_notices.append(
+                        "确认 Issue 由某个 PR 关闭时，请引用对应的 GitHub 官方关闭记录。"
+                        "PR 正文中的关闭关键字只证明作者的声明。"
+                    )
     relation_by_id = {r["id"]: r for r in package["relations"]}
     evidence_by_id = {e["evidence_id"]: e for e in package["evidence"]}
     source_by_id = {s["source_id"]: s for s in (package["sources"] or [])}

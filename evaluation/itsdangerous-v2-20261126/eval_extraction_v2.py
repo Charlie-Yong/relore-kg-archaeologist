@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import math
@@ -416,7 +417,121 @@ def compact_metrics(m: dict, preds: list[dict], refs: list[dict]) -> dict:
     }
 
 
+def sample_coverage(arm_dir: Path, unit_ids: set[str]) -> tuple[set[str], dict]:
+    rows = [
+        row for row in read_jsonl(arm_dir / "coverage.jsonl")
+        if row["unit_id"] in unit_ids
+    ]
+    attempted = {row["unit_id"] for row in rows}
+    failed = [row for row in rows if row["status"] != "ok"]
+    failed_units = {row["unit_id"] for row in failed}
+    covered = attempted - failed_units
+    return covered, {
+        "source_run_status": read_json(arm_dir / "result.json")["status"],
+        "recorded_model_chunks": len(rows),
+        "successful_model_chunks": len(rows) - len(failed),
+        "failed_model_chunks": len(failed),
+        "successful_chunk_rate": round((len(rows) - len(failed)) / len(rows), 4) if rows else None,
+        "fully_covered_units": len(covered),
+        "selected_units": len(unit_ids),
+        "fully_covered_unit_rate": round(len(covered) / len(unit_ids), 4),
+        "failed_unit_ids": sorted(failed_units),
+        "no_model_chunk_unit_ids": sorted(unit_ids - attempted),
+    }
+
+
+def add_coverage_audit(summary: dict, audit: dict, orig_scoring: dict) -> None:
+    samples = (
+        (
+            "orig30", orig_scoring["references"], orig_scoring["unresolved"],
+            {
+                "v1": (FROZEN_DS / "p4", orig_scoring["predictions"], orig_scoring["judgments"]),
+                "v2": (WORK_ROOT / "orig30_v2/p4", audit["orig30_v2_predictions"], audit["orig30_v2_judgments"]),
+            },
+        ),
+        (
+            "heldout20", audit["heldout20_references"], audit["heldout20_unresolved"],
+            {
+                version: (
+                    WORK_ROOT / f"held20_{version}/p4",
+                    audit[f"heldout20_{version}_predictions"],
+                    audit[f"heldout20_{version}_judgments"],
+                )
+                for version in ("v1", "v2")
+            },
+        ),
+    )
+    for sample, refs, unresolved, arms in samples:
+        point = summary[sample]
+        unit_ids = set(audit[f"{sample}_unit_ids"])
+        if len(unit_ids) != point["units"]:
+            raise ValueError(f"Selected unit count differs for {sample}")
+
+        common_units = unit_ids.copy()
+        coverage = {}
+        all_matches = {}
+        for version, (arm_dir, preds, judgments) in arms.items():
+            covered, stats = sample_coverage(arm_dir, unit_ids)
+            common_units &= covered
+            metrics = score_extraction(refs, preds, judgments, reference_complete=not unresolved)
+            if compact_metrics(metrics, preds, refs) != point[version]:
+                raise ValueError(f"Saved end-to-end metrics differ for {sample} {version}")
+            matched = {row["reference_id"] for row in metrics["matches"]}
+            all_matches[version] = matched
+            coverage[version] = {
+                **stats,
+                "end_to_end_fn_in_failed_units": sum(
+                    r["unit_id"] in stats["failed_unit_ids"] and r["reference_id"] not in matched
+                    for r in refs
+                ),
+            }
+
+        common_refs = [row for row in refs if row["unit_id"] in common_units]
+        unresolved_count = sum(row["unit_id"] in common_units for row in unresolved)
+        shared = {
+            "units": len(common_units),
+            "unresolved_references": unresolved_count,
+            "reference_complete": not unresolved_count,
+        }
+        for version, (_, preds, judgments) in arms.items():
+            common_preds = [row for row in preds if row["unit_id"] in common_units]
+            ids = {row["prediction_id"] for row in common_preds}
+            common_judgments = [row for row in judgments if row["prediction_id"] in ids]
+            metrics = score_extraction(
+                common_refs, common_preds, common_judgments, reference_complete=not unresolved_count,
+            )
+            shared[version] = compact_metrics(metrics, common_preds, common_refs)
+            if unresolved_count:
+                resolved_only = score_extraction(common_refs, common_preds, common_judgments)
+                stats = compact_metrics(resolved_only, common_preds, common_refs)
+                shared[version]["resolved_reference_rates"] = {
+                    key: stats[key] for key in ("precision", "recall", "f1", "rationale_coverage")
+                }
+        point["coverage_audit"] = {
+            "arms": coverage,
+            "end_to_end_references_matched_only_by": {
+                "v1": len(all_matches["v1"] - all_matches["v2"]),
+                "v2": len(all_matches["v2"] - all_matches["v1"]),
+            },
+            "shared_success": shared,
+        }
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--audit-saved", action="store_true",
+        help="Recalculate coverage from frozen receipts without model calls.",
+    )
+    args = parser.parse_args()
+    orig_scoring = read_json(FORMAL_ORIG / "scoring.json")
+    if args.audit_saved:
+        summary = read_json(OUT_DIR / "extraction-v2-summary.json")
+        audit = read_json(OUT_DIR / "extraction-v2-audit.json")
+        add_coverage_audit(summary, audit, orig_scoring)
+        write_json(OUT_DIR / "extraction-v2-summary.json", summary)
+        return
+
     PRIVATE_V2.mkdir(parents=True, exist_ok=True)
     cache_runs = PRIVATE_V2 / "runs"
     cache_runs.mkdir(parents=True, exist_ok=True)
@@ -432,7 +547,6 @@ def main():
     orig_proto = read_json(FORMAL_ORIG / "protocol.json")
     orig_unit_ids = orig_proto["units"]
     orig_units = [units_by_id[uid] for uid in orig_unit_ids]
-    orig_scoring = read_json(FORMAL_ORIG / "scoring.json")
     orig_refs = orig_scoring["references"]
     orig_v1_preds = orig_scoring["predictions"]
     orig_v1_judg = orig_scoring["judgments"]
@@ -485,22 +599,21 @@ def main():
         },
         "spend": spend_summary(),
     }
+    audit = {
+        "orig30_unit_ids": orig_unit_ids,
+        "heldout20_unit_ids": held_unit_ids,
+        "heldout20_references": held_refs,
+        "heldout20_unresolved": held_unknown,
+        "orig30_v2_predictions": orig_v2_preds,
+        "orig30_v2_judgments": orig_v2_judg,
+        "heldout20_v1_predictions": held_v1_preds,
+        "heldout20_v1_judgments": held_v1_judg,
+        "heldout20_v2_predictions": held_v2_preds,
+        "heldout20_v2_judgments": held_v2_judg,
+    }
+    add_coverage_audit(summary, audit, orig_scoring)
     write_json(OUT_DIR / "extraction-v2-summary.json", summary)
-    write_json(
-        OUT_DIR / "extraction-v2-audit.json",
-        {
-            "orig30_unit_ids": orig_unit_ids,
-            "heldout20_unit_ids": held_unit_ids,
-            "heldout20_references": held_refs,
-            "heldout20_unresolved": held_unknown,
-            "orig30_v2_predictions": orig_v2_preds,
-            "orig30_v2_judgments": orig_v2_judg,
-            "heldout20_v1_predictions": held_v1_preds,
-            "heldout20_v1_judgments": held_v1_judg,
-            "heldout20_v2_predictions": held_v2_preds,
-            "heldout20_v2_judgments": held_v2_judg,
-        },
-    )
+    write_json(OUT_DIR / "extraction-v2-audit.json", audit)
     print(json.dumps({
         "orig30_v1": summary["orig30"]["v1"],
         "orig30_v2": summary["orig30"]["v2"],

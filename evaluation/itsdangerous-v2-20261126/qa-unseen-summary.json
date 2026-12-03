@@ -3,10 +3,14 @@
   "results": {
     "A_v2": {
       "accuracy": 0.6364,
+      "answer_cache_hit_questions": [],
+      "answer_cache_unknown_questions": [],
       "max": 22,
       "median_seconds": 2.71,
+      "median_seconds_without_answer_cache": 2.71,
       "per_question": [
         {
+          "answer_cache_hit": false,
           "category": "decision_rationale",
           "citations": 3,
           "id": "U1",
@@ -24,6 +28,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "decision_rejected",
           "citations": 2,
           "id": "U2",
@@ -40,6 +45,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "pr_change_trace",
           "citations": 2,
           "id": "U3",
@@ -56,6 +62,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "pr_change_trace",
           "citations": 2,
           "id": "U4",
@@ -72,6 +79,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "release_date",
           "citations": 1,
           "id": "U5",
@@ -87,6 +95,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "release_membership",
           "citations": 2,
           "id": "U6",
@@ -103,6 +112,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "code_behavior",
           "citations": 2,
           "id": "U7",
@@ -118,6 +128,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "false_premise_abstention",
           "citations": 0,
           "id": "U8",
@@ -134,14 +145,19 @@
         }
       ],
       "score": 14.0,
-      "total_citations": 14
+      "total_citations": 14,
+      "uncached_question_count": 8
     },
     "B_v2_deep": {
       "accuracy": 0.8864,
+      "answer_cache_hit_questions": [],
+      "answer_cache_unknown_questions": [],
       "max": 22,
       "median_seconds": 9.66,
+      "median_seconds_without_answer_cache": 9.66,
       "per_question": [
         {
+          "answer_cache_hit": false,
           "category": "decision_rationale",
           "citations": 50,
           "id": "U1",
@@ -159,6 +175,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "decision_rejected",
           "citations": 37,
           "id": "U2",
@@ -175,6 +192,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "pr_change_trace",
           "citations": 49,
           "id": "U3",
@@ -191,6 +209,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "pr_change_trace",
           "citations": 49,
           "id": "U4",
@@ -207,6 +226,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "release_date",
           "citations": 51,
           "id": "U5",
@@ -222,6 +242,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "release_membership",
           "citations": 42,
           "id": "U6",
@@ -238,6 +259,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "code_behavior",
           "citations": 48,
           "id": "U7",
@@ -253,6 +275,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "false_premise_abstention",
           "citations": 53,
           "id": "U8",
@@ -269,14 +292,22 @@
         }
       ],
       "score": 19.5,
-      "total_citations": 379
+      "total_citations": 379,
+      "uncached_question_count": 8
     },
     "B_v2_fast": {
       "accuracy": 0.9091,
+      "answer_cache_hit_questions": [
+        "U5",
+        "U8"
+      ],
+      "answer_cache_unknown_questions": [],
       "max": 22,
       "median_seconds": 2.98,
+      "median_seconds_without_answer_cache": 3.26,
       "per_question": [
         {
+          "answer_cache_hit": false,
           "category": "decision_rationale",
           "citations": 48,
           "id": "U1",
@@ -294,6 +325,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "decision_rejected",
           "citations": 36,
           "id": "U2",
@@ -310,6 +342,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "pr_change_trace",
           "citations": 49,
           "id": "U3",
@@ -326,6 +359,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "pr_change_trace",
           "citations": 49,
           "id": "U4",
@@ -342,6 +376,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": true,
           "category": "release_date",
           "citations": 51,
           "id": "U5",
@@ -357,6 +392,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "release_membership",
           "citations": 42,
           "id": "U6",
@@ -373,6 +409,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": false,
           "category": "code_behavior",
           "citations": 49,
           "id": "U7",
@@ -388,6 +425,7 @@
           "status": "ok"
         },
         {
+          "answer_cache_hit": true,
           "category": "false_premise_abstention",
           "citations": 46,
           "id": "U8",
@@ -404,7 +442,8 @@
         }
       ],
       "score": 20,
-      "total_citations": 370
+      "total_citations": 370,
+      "uncached_question_count": 6
     }
   },
   "spend": {

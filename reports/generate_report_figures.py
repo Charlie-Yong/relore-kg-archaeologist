@@ -64,7 +64,6 @@ def draw_fig1_architecture(data: dict) -> None:
     b_ents = sum(bl["entity_counts"].values())
     b_rels = sum(bl["relation_counts"].values())
     b_qa = bl["qa_results"]["B_v2_fast"]
-    b_acc = b_qa["score"] / b_qa["max"] * 100
     u_fast = data["unseen"]["results"]["B_v2_fast"]
     u_a = data["unseen"]["results"]["A_v2"]
     u_diff = (u_fast["score"] / u_fast["max"] - u_a["score"] / u_a["max"]) * 100
@@ -84,13 +83,13 @@ def draw_fig1_architecture(data: dict) -> None:
          "• Git bare clone + Python AST\n  (只读静态解析，零目标代码执行)\n• GitHub REST + 分页元数据\n• 只读 GraphQL PR->Closes 采集\n• C5 SHA-256 内容锚点冻结",
          fc="#EEF2FF", ec="#4F46E5", title_color="#312E81")
     _box(ax, 0.27, 0.50, 0.22, 0.36, "2. 契约校验与混合存储",
-         "• Pydantic 1.4.2 严格双层校验\n• Neo4j 5.26 显式图谱\n  (分批事务提交 + 范围索引)\n• apply_delta 增量演化\n• SQLite FTS5 trigram 全文/SHA索引",
+         "• 公共契约 1.4.2 结构校验\n• Neo4j 5.26 显式图谱\n  (分批事务提交 + 范围索引)\n• apply_delta 增量写入\n• SQLite FTS5 trigram 全文/SHA索引",
          fc="#ECFEFF", ec="#0891B2", title_color="#164E63")
     _box(ax, 0.52, 0.50, 0.22, 0.36, "3. Cypher 按需子图检索引擎",
          "• 5 类问题意图识别\n• targeted_cypher_paths 定向遍历\n• 迭代加深 paths(hop=1..3)\n• IDF 权重 + 1-hop 决策扩展\n• 讨论 7500字 / 总窗 12000字 配额",
          fc="#F0FDF4", ec="#16A34A", title_color="#14532D")
     _box(ax, 0.77, 0.50, 0.21, 0.36, "4. 可追溯生成与双模式 UI",
-         "• PROMPT_V2 去噪抽取(0 bot 误报)\n• reasoning_effort=none 快速直答\n  (中位 3.40s / 17/17 满分)\n• 偏移校验逐句[1][2]原文证据\n• 假前提诚实拒答 + 4项遥测条",
+         "• PROMPT_V2 区分提案与决定\n• reasoning_effort=none 快速直答\n  (公共 6 题 3.40s / 17分)\n• 校验引文与原文字符的匹配\n• 缺少证据时提示范围",
          fc="#FFF7ED", ec="#EA580C", title_color="#7C2D12")
 
     for x0 in (0.242, 0.492, 0.742):
@@ -99,10 +98,11 @@ def draw_fig1_architecture(data: dict) -> None:
                                     lw=2.0, color="#64748B"))
 
     # Bottom cross-cutting validation band
-    _box(ax, 0.02, 0.12, 0.96, 0.30, "横向工程保障、统计审计与端到端闭环指标（2026-11-26 实测）",
-         f"• 扩展性优化：10x 图谱（{sc10['counts']['entities']:,} 实体 / {sc10['counts']['relations']:,} 关系）按需子图检索较全量快照提速 {sc10['speedup_p50']:.2f}x（P50: {sc10['snapshot']['overall_p50_ms']/1000:.2f}s -> {sc10['cypher_subgraph']['overall_p50_ms']/1000:.2f}s）\n"
-         f"• 增量演化与等价性：T1→T2→T3 增量 apply_delta 耗时 {inc3['delta_ms']/1000:.2f}s（对比全量重建 {inc3['full_rebuild_ms']/1000:.2f}s 提速 {inc3['speedup_vs_full_rebuild']:.2f}x），指纹与数量 100% 一致\n"
-         f"• 泛化与公平对照：零硬编码迁移 pallets-eco/blinker（{b_ents:,} 实体 / {b_rels:,} 关系, Closes={bl['closes_edges']}, {b_qa['score']}/{b_qa['max']}={b_acc:.1f}%）；Codex E 双口径 + 8未见题（+{u_diff:.1f}pp）",
+    _box(ax, 0.02, 0.12, 0.96, 0.30, "受控工程验证与问答对照（2026-11-26 实测）",
+         f"• 10x 克隆图谱（{sc10['counts']['entities']:,} 实体 / {sc10['counts']['relations']:,} 关系）检索 P50：按需 {sc10['cypher_subgraph']['overall_p50_ms']/1000:.2f}s，全图 {sc10['snapshot']['overall_p50_ms']/1000:.2f}s\n"
+         f"• T3 Neo4j 存储写入：增量 {inc3['delta_ms']/1000:.2f}s，全量 {inc3['full_rebuild_ms']/1000:.2f}s，写入后的图指纹与计数一致\n"
+         f"• Blinker 零代码迁移（{b_ents:,} 实体 / {b_rels:,} 关系，Closes={bl['closes_edges']}，验证题 {b_qa['score']}/{b_qa['max']}）\n"
+         f"• ItsDangerous 的 Codex E 双口径及 8 道未见题（图谱得分率高 {u_diff:.1f} 个百分点）",
          fc="#F8FAFC", ec="#475569", title_color="#0F172A")
 
     ax.annotate("", xy=(0.38, 0.495), xytext=(0.38, 0.43),
@@ -190,8 +190,8 @@ def draw_fig2_schema_and_evidence(data: dict) -> None:
 
     _box(ax2, 0.03, 0.02, 0.94, 0.175, "端到端多跳溯源实例 (ItsDangerous simplejson 移除问题)",
          "Decision(弃用 simplejson) -[ABOUT]-> Issue #146 <-[ClaimsToClose]- PR #152\n"
-         "-[MergedAs]-> Commit(981ade6e) -[Touches]-> src/itsdangerous/_json.py\n"
-         "-[ReachableIn]-> Release(2.0.0) [Git实证 + 官方API 交叉验证]",
+         "PR #152 -[MergedAs]-> Commit(981ade6e) -[Touches]-> src/itsdangerous/_json.py\n"
+         "Commit(981ade6e) -[ReachableIn]-> Release(2.0.0)",
          fc="#F8FAFC", ec="#334155", title_color="#0F172A")
 
     plt.tight_layout()
@@ -239,7 +239,7 @@ def draw_fig3_extraction(data: dict) -> None:
     ax1.set_xticklabels(labels, fontsize=9.8)
     ax1.set_ylim(0, 95)
     ax1.set_ylabel("百分比 (%)", fontsize=10)
-    ax1.set_title("A. Prompt v1 vs v2 抽取与理由覆盖率对比（双数据集）", fontsize=11.5, fontweight="bold")
+    ax1.set_title("A. 双数据集端到端抽取与理由覆盖", fontsize=11.5, fontweight="bold")
     ax1.grid(axis="y", linestyle="--", alpha=0.45)
     ax1.legend(loc="upper right", fontsize=8.2, frameon=True)
     ax1.text(0.01, 0.96, "*heldout20 含 1 条 unresolved_ref（仅基于已解析 14 条金标准计算条件比率）",
@@ -274,7 +274,7 @@ def draw_fig3_extraction(data: dict) -> None:
 
     ax2.set_ylim(0, max(bottom) + 3.2)
     ax2.set_ylabel("误报条数 (False Positives)", fontsize=10)
-    ax2.set_title("B. 误报类型拆解：v2 彻底消除 Bot 依赖升级噪声", fontsize=11.5, fontweight="bold")
+    ax2.set_title("B. 两套样本观察到的误报类型", fontsize=11.5, fontweight="bold")
     ax2.grid(axis="y", linestyle="--", alpha=0.45)
     ax2.legend(loc="upper right", fontsize=8.2, frameon=True)
 
@@ -342,19 +342,22 @@ def draw_fig4_qa_pareto_and_unseen(data: dict) -> None:
     x = list(range(len(qids)))
     w = 0.26
     for idx, (arm_key, lbl, col) in enumerate([
-        ("A_v2", f"A_v2 纯文本 ({_pct(u_arms['A_v2']):.1f}%, {u_arms['A_v2']['median_seconds']}s)", "#94A3B8"),
-        ("B_v2_fast", f"B_v2_fast 图谱+子图 ({_pct(u_arms['B_v2_fast']):.1f}%, {u_arms['B_v2_fast']['median_seconds']}s)", "#2563EB"),
-        ("B_v2_deep", f"B_v2_deep 深度思考 ({_pct(u_arms['B_v2_deep']):.1f}%, {u_arms['B_v2_deep']['median_seconds']}s)", "#0F766E"),
+        ("A_v2", "纯文本", "#94A3B8"),
+        ("B_v2_fast", "图谱快问", "#2563EB"),
+        ("B_v2_deep", "图谱深思", "#0F766E"),
     ]):
-        pcts = [r["score"] / r["max"] * 100 for r in u_arms[arm_key]["per_question"]]
-        ax2.bar([i + (idx - 1) * w for i in x], pcts, w, label=lbl, color=col)
+        arm = u_arms[arm_key]
+        pcts = [r["score"] / r["max"] * 100 for r in arm["per_question"]]
+        latency = arm["median_seconds_without_answer_cache"]
+        legend = f"{lbl}（{_pct(arm):.1f}%，{latency:.2f}s / {arm['uncached_question_count']}题）"
+        ax2.bar([i + (idx - 1) * w for i in x], pcts, w, label=legend, color=col)
 
     ax2.set_xticks(x)
     ax2.set_xticklabels(["U1\n决策理由", "U2\n拒收边界", "U3\nPR改动", "U4\nPR改动2",
                          "U5\n发布日", "U6\n版本标签", "U7\n源码顺序", "U8\n假前提"], fontsize=8.1)
     ax2.set_ylim(0, 134)
     ax2.set_ylabel("单题得分率 (%)", fontsize=10)
-    ax2.set_title("B. 8 道全新未见题盲测：B_v2_fast (+27.3pp vs A_v2)", fontsize=11.3, fontweight="bold")
+    ax2.set_title("B. 未见 8 题得分及未命中答案缓存中位耗时", fontsize=11.3, fontweight="bold")
     ax2.grid(axis="y", linestyle="--", alpha=0.45)
     ax2.legend(loc="upper right", fontsize=7.9, frameon=True)
 
@@ -397,7 +400,7 @@ def draw_fig5_scaling_incremental_blinker(data: dict) -> None:
     ax1.set_xlim(-0.3, 2.35)
     ax1.set_ylim(-2.2, max(snap_p50) * 1.18)
     ax1.set_ylabel("检索 P50 延迟 (秒)", fontsize=9.8)
-    ax1.set_title("A. 图谱规模扩展与提速倍数", fontsize=11, fontweight="bold")
+    ax1.set_title("A. 同一冻结图谱的克隆压测", fontsize=11, fontweight="bold")
     ax1.grid(True, linestyle="--", alpha=0.45)
     ax1.legend(loc="upper left", fontsize=8.2)
 
@@ -415,7 +418,7 @@ def draw_fig5_scaling_incremental_blinker(data: dict) -> None:
     ax2.set_xticklabels(t_labels, fontsize=8.5)
     ax2.set_ylim(0, max(rels) * 1.24)
     ax2.set_ylabel("图谱对象数", fontsize=9.8)
-    ax2.set_title("B. 时序增量演化 (100% 指纹等价)", fontsize=11, fontweight="bold")
+    ax2.set_title("B. Neo4j 存储层增量写入", fontsize=11, fontweight="bold")
     ax2.grid(axis="y", linestyle="--", alpha=0.45)
     ax2.legend(loc="upper left", fontsize=8.0)
     t3d = inc["T3_delta"]["delta_ms"] / 1000
@@ -431,13 +434,13 @@ def draw_fig5_scaling_incremental_blinker(data: dict) -> None:
     b_pct = [r["score"] / r["max"] * 100 for r in bl["B_v2_fast"]["per_question"]]
     a_acc_bl = bl["A_v2"]["score"] / bl["A_v2"]["max"] * 100
     b_acc_bl = bl["B_v2_fast"]["score"] / bl["B_v2_fast"]["max"] * 100
-    ax3.bar([i - 0.18 for i in bx], a_pct, 0.35, label=f"A_v2 ({a_acc_bl:.1f}%, {bl['A_v2']['median_seconds']:.2f}s)", color="#94A3B8")
-    ax3.bar([i + 0.18 for i in bx], b_pct, 0.35, label=f"B_v2_fast ({b_acc_bl:.1f}%, {bl['B_v2_fast']['median_seconds']:.2f}s)", color="#16A34A")
+    ax3.bar([i - 0.18 for i in bx], a_pct, 0.35, label=f"A_v2 ({a_acc_bl:.1f}%)", color="#94A3B8")
+    ax3.bar([i + 0.18 for i in bx], b_pct, 0.35, label=f"B_v2_fast ({b_acc_bl:.1f}%)", color="#16A34A")
     ax3.set_xticks(bx)
     ax3.set_xticklabels(["BL1\n发布日", "BL2\nCloses链", "BL3\n版本", "BL4\nSignal源码", "BL5\n决定原因", "BL6\n假前提"], fontsize=8.0)
     ax3.set_ylim(0, 134)
     ax3.set_ylabel("得分率 (%)", fontsize=9.8)
-    ax3.set_title("C. 第二仓库 blinker 零改代码迁移", fontsize=11, fontweight="bold")
+    ax3.set_title("C. Blinker 迁移后的已知事实验证", fontsize=11, fontweight="bold")
     ax3.grid(axis="y", linestyle="--", alpha=0.45)
     ax3.legend(loc="upper right", fontsize=7.8, frameon=True)
 

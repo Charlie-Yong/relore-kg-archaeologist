@@ -1,16 +1,16 @@
 # 开源项目历史知识图谱与可追溯问答（HistoryKG）
 
-输入公开 GitHub Python 仓库链接，**HistoryKG** 在**不执行目标仓库任何代码**的前提下（仅做只读 Git 历史与 `git diff-tree` 解析、Python `ast` 静态语法分析及只读 GitHub REST/GraphQL 采集），自动构建融合演化关系与设计决定的显式知识图谱（Neo4j 5.26 + SQLite FTS5），并通过 **Cypher 按需局部子图检索**回答带逐字字节级偏移出处的考古问题。
+输入公开 GitHub Python 仓库链接，**HistoryKG** 在**不执行目标仓库任何代码**的前提下（仅做只读 Git 历史与 `git diff-tree` 解析、Python `ast` 静态语法分析及只读 GitHub REST/GraphQL 采集），自动构建融合演化关系与设计决定的显式知识图谱（Neo4j 5.26 + SQLite FTS5），并通过 **Cypher 按需局部子图检索**回答可按字符偏移追查原文的问题。
 
 ---
 
-## 现行期末主线：HistoryKG v2（2026-11-27 ItsDangerous 增强版 / v8 复核候选）
+## 现行期末主线 HistoryKG v2（复核候选 v10）
 
-为全面落实课程要求并直接回应 11 月 11 日期中课堂追问，期末交付已统一基于 **`pallets/itsdangerous`**（冻结于 `2026-11-16T06:31:18Z`，默认分支提交 `672971d66a2ef9f85151e53283113f33d642dabd`，`dataset:0c94c5af1f7f64c628c4a7fe05b496647ad8ef760e18eee01287fd43f1ea3ef2`）完成 v2 工程升级与独立跨仓盲测，形成可离线冷启动复核的 **`v8` 公开复核候选包**（位于 `submission/HistoryKG-ItsDangerous-期末复核候选-v8.zip`，通过隐私与零绝对路径检查；本地另有受 `.gitignore` 保护的课程实名交付包 `submission/HistoryKG-ItsDangerous-课程实名提交版.zip`）。
+期末实验使用 **`pallets/itsdangerous`**（冻结于 `2026-11-16T06:31:18Z`，默认分支提交 `672971d66a2ef9f85151e53283113f33d642dabd`，`dataset:0c94c5af1f7f64c628c4a7fe05b496647ad8ef760e18eee01287fd43f1ea3ef2`）作为主仓库，并在 Blinker 验证零代码迁移。课堂彩排使用本地脱敏候选 `submission/HistoryKG-ItsDangerous-期末复核候选-v10.zip`。现有课程实名包基于 v8，待确认后同步。完整在线冷启动的历史回执对应 v7，v10 的教室彩排待实测。[材料版本说明](demo/final/材料说明.md)
 
 ### 交付文档与答辩入口
 
-- **技术报告**：[期末技术报告 (Markdown)](reports/itsdangerous_final.md)（11,626 纯中文正文不含参考文献） · [期末技术报告 (PDF，20 页)](output/pdf/ItsDangerous-技术报告.pdf)
+- **技术报告**：[期末技术报告 (Markdown)](reports/itsdangerous_final.md) · [期末技术报告 (PDF)](output/pdf/ItsDangerous-技术报告.pdf)
 - **答辩与现场演示**：[12 页期末汇报 PPT](demo/final/ItsDangerous-期末汇报.pptx) · [演示操作与 5 分钟讲稿](demo/final/ItsDangerous-操作与讲稿.md) · [答辩追问 10 题应答小抄](demo/final/答辩追问应答小抄.md) · [便携演示配置](demo/final/itsdangerous.example.json) · [无编号问题 A/B 原文对照](demo/final/decision-ab-samples.md)
 - **v2 评测与模块文档**：[v2 实验汇总索引](evaluation/itsdangerous-v2-20261126/README.md) · [图谱存储与按需查询](docs/graph_query.md) · [模型通道与抽取规范](docs/p4/models.md) · [工作台原型与回放说明](docs/p5/README.md) · [课程要求与改进核对](deliveries/review/2026-11-20-课程要求与期末改进清单.md)
 
@@ -20,15 +20,15 @@
 | --- | --- | --- |
 | **问答准确率与延迟 Pareto 前沿** | 默认 `B_v2_fast_nothink`（`cypher_subgraph` + `reasoning_effort="none"`）公共 6 题 **`17/17`（100%）**，中位 **`3.40s`**，271 条引文 100% 逐字匹配 | 比原版 `B_v1`（`41.7s` / 82.4%）快 **12.3x**，比双证据重推理 `D` 组（`154.6s` / 100%）快 **45.5x** |
 | **通用 Coding Agent（Codex CLI `E` 组）双口径审计** | 全部 6 题端到端 `10.5/17`（61.8%，中位 `230.1s`）；有效自然语言 4 题 **`10.5/11`（95.5%）**，中位 **`262.6s`**，单题 **`1.50M–4.43M` 输入词元** | 不贬低强通用 Agent 的正常作答精度，但指出其高延迟、百万级 token 开销及工具封装/网页超时风险使其难以胜任课堂 3 秒级追问 |
-| **8 道全新密封未见题（`U1–U8`，满分 22）** | 同模型纯文本 `A_v2` `14.0/22`（63.6%，`2.71s`，14 引文）vs 图谱快问 `B_v2_fast` **`20.0/22`（90.9%，+27.3pp，`2.98s`，370 引文）** | `U2` 拒收决定与替代建议 `B_v2_fast` 3/3 vs `A_v2` 0/3；`U6` 因 `2.1.x` 分支标签与 `2.2.0` 正式 Release 区分边界双方仅得 1/3–1.5/3 |
-| **决定抽取 `PROMPT_V1 → PROMPT_V2`（双数据集）** | `orig30`（18 金标）：P `40.0% → 66.7%`、F1 `0.4651 → 0.6061`、理由覆盖 `29.4% → 52.9%`、**Bot `8 → 0`**；不相交 `heldout20`（14 已解析*）：条件 P `52.9% → 75.0%`、理由 `3/8 → 5/8`、**Bot `6 → 0`** | `heldout20` 含 1 条未决跨仓参考（`reference_complete=False`），总表严格保留 `null` 不凑整，并审计出 `pre-commit autoupdate` 银标过保留现象；如实承认 FN（8 与 5）召回天花板与小样本区间重叠 |
-| **1x → 10x 图谱扩展性与时序增量** | `10x`（40,670 实体 / 116,740 关系 / 74,170 来源）：`cypher_subgraph` `3.02s` vs `snapshot` `23.52s`（P50 提速 **7.80x**）；`T1→T2→T3` `apply_delta` `2.60s` vs 全量重建 `3.09s`（**1.19x**） | `1x` 6/6 路径数严格一致，`T3` 全库指纹 `fingerprint_equal=true`；`slice_package` 已实现 `/releases` 单条目裁剪，三阶段探针实现零未来时间泄漏 |
-| **第二仓库零代码改造迁移（`pallets-eco/blinker`）** | 一行源码不改产出 **3,396 实体 / 5,958 关系**，首次真实捕获 GraphQL **`Closes=5`**；`B_v2_fast` 跨仓问答 **`12/13`（92.3%，中位 `1.48s`）** vs `A_v2` `9/13`（69.2%） | 已清除 `historykg/` 全部 `simplejson` 硬编码；`BL2` 拿满分 3/3（纯文本 0/3），`BL3` 复现与 `U6` 一致的跨版本标签边界（1/2） |
-| **便携冷启动实机复演与全库检验** | 干净 Neo4j 导入 `7.143s`、离线回放 6/6 逐字通过、6 题实时快问中位 **`3.385s`**；`app/main.py` 修复表单外快速实证/深度模式开关同步；规划/隐私 `0` 错 | 全部第二阶段（v2）实证（435 次调用，`7.2612 元`）加冷启动复演（`0.0558 元`）合计支出 **`7.3171 元`**（远低于 15.0 元预算上限） |
+| **8 道未见题（`U1–U8`）** | 同模型纯文本得 **14/22**，图谱快问得 **20/22**。图谱快问未命中答案缓存的 6 题中位 **3.26 秒** | U5、U8 命中缓存，8 题混合中位 2.98 秒。评分覆盖全部 8 题 |
+| **决定抽取 `PROMPT_V1 → PROMPT_V2`** | 端到端精确率 `orig30` **40.0% → 66.7%**，`heldout20` 已解析参考 **52.9% → 75.0%** | 两组覆盖 **28/30 → 27/30**、**18/20 → 20/20**。共同成功的未见集上，v2 精确率提高、召回回落。未决参考使严格指标留空 |
+| **图谱克隆压测与增量写入** | 单一图谱克隆到 10x，按需子图 3.02 秒，全图快照 23.52 秒（检索 P50 提速 **7.80 倍**）。T3 存储层增量写入 2.60 秒、全量写入 3.09 秒（**1.19 倍**） | T3 写入后的图指纹一致。增量计时排除采集、抽取和索引，真实大型仓库仍需另测 |
+| **第二仓库零代码迁移（`pallets-eco/blinker`）** | **3,396 实体 / 5,958 关系**，含官方 `Closes=5`。6 道验证题图谱得 **12/13**、纯文本得 **9/13** | 部分题从图内关系构造。BL2 检验能否查回关闭、合并和改动链 |
+| **历史冷启动回执（v7）** | 干净 Neo4j 导入 7.143 秒，离线回放 6/6，在线快问 6 题中位 3.385 秒 | 现行 v10 的离线回放只展示预设题。教室新题需要实时工作台与模型通道 |
 
 ### 快速启动（便携实机演示 / 离线兜底 / 新建任意公开仓库）
 
-1. **从课程候选包启动现场便携可提问工作台**（macOS / Linux，已启用 `.streamlit/config.toml` 无 Deploy 极简外观，内置快速实证 / 深度思考开关与 4 枚一键场景按钮）：
+1. **从课程候选包启动现场工作台**（macOS / Linux）。首次安装依赖时先进入解包后的 `source/`，装好后回到解包根目录启动。[v10 安装说明](demo/final/材料说明.md)
 
 ~~~sh
 # 先启动 Neo4j 5.26（bolt://127.0.0.1:7687），并从发布包根目录运行：
@@ -44,7 +44,7 @@ PYTHONPATH=source .venv/bin/python -m tools.serve_frozen frozen \
   --config demo/final/itsdangerous.example.json --port 8517
 ~~~
 
-2. **断网或 API 波动时的零等待离线回放兜底**：
+2. **断网或 API 波动时回放 6 个预设题**：
 
 ~~~sh
 HISTORYKG_REPLAY_FILE=materials/itsdangerous-replay.json \
@@ -75,11 +75,11 @@ HISTORYKG_REPLAY_FILE=materials/itsdangerous-replay.json \
 
 **已完成的前期工作归属P4：** 项目起初调研、总体方案起草、多轮架构迭代、现有全部规划与规划协作框架、独立原型和期初小规模真实试跑，均由P4独立负责完成，计入其累计贡献。详见[P4前期工作与贡献记录](deliveries/P4/2026-10-27/handoff.md)，后续报告分工与展示引用该记录。
 
-**2026-11-21 v1 期末基线说明（已由上文 v2/v8 增强并保留原汇总）**：此前第一版统一 `ItsDangerous` 冻结主线的实验汇总保留于 `evaluation/itsdangerous-final-20261121/`（[qa-summary.json](evaluation/itsdangerous-final-20261121/qa-summary.json)、[extraction-summary.json](evaluation/itsdangerous-final-20261121/extraction-summary.json)、[summarize.py](evaluation/itsdangerous-final-20261121/summarize.py)），仍可在解包目录下用 `tools.summarize` 复核。
+**2026-11-21 v1 期末基线说明**。ItsDangerous v1 的汇总保留于 `evaluation/itsdangerous-final-20261121/`，可以在解包目录下用 `tools.summarize` 复核。[问答汇总](evaluation/itsdangerous-final-20261121/qa-summary.json) · [抽取汇总](evaluation/itsdangerous-final-20261121/extraction-summary.json) · [汇总脚本](evaluation/itsdangerous-final-20261121/summarize.py)
 
-## 完整系统：安装与运行
+## 从仓库 URL 构建新图（Windows 示例）
 
-Windows PowerShell，在仓库根目录运行：
+课堂彩排按上面的 v10 冻结演示入口启动。本节用于从 URL 单独构建一份新图，示例采用 PostgreSQL 与 Neo4j。在仓库根目录用 Windows PowerShell 运行：
 
 ~~~powershell
 py -3.11 -m venv .venv
@@ -112,7 +112,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m historykg.collector search 'Flask' --repo pallets/flask
 ~~~
 
-默认开发小样最多一个PR和一个Issue，使用本地SQLite；PostgreSQL为正式主线。它不调用模型，不是完整系统的自动建图验收。源码、基础接口、验证及交接均计入P4的已完成贡献。
+默认开发小样最多一个 PR 和一个 Issue，仅做采集和检索，使用本地 SQLite。此前 Flask 正式实验采用 PostgreSQL，ItsDangerous v10 便携演示采用 SQLite FTS5。源码、基础接口、验证及交接均计入 P4 的已完成贡献。
 
 ## 成员如何开工
 
@@ -146,7 +146,7 @@ P4使用macOS，其余Windows；P2使用现有DeepSeek可执行开发工具，�
 - [relore与Flask可行性记录](02_relore与Flask可行性记录.md)
 - [范围与契约变更记录](03_范围与契约变更记录.md)
 - [成员与仓库登记](coordination/成员与仓库登记.md)
-- [当前修订与检查记录](deliveries/planning/2026-10-28-v1.4.1/README.md)
+- [早期规划 v1.4.1 修订与检查记录](deliveries/planning/2026-10-28-v1.4.1/README.md)
 - [v1.4.0采集器与基础接口交付](deliveries/planning/2026-10-27-v1.4.0/README.md)
 - [v1.3.2身份与样本单位修正](deliveries/planning/2026-10-27-v1.3.2/README.md)
 - [v1.3.1执行要求精简](deliveries/planning/2026-10-27-v1.3.1/README.md)
@@ -158,7 +158,7 @@ P4使用macOS，其余Windows；P2使用现有DeepSeek可执行开发工具，�
 
 期中：**2026年11月11日，每组5分钟**。内部完整候选：**12月20日**。实际期末提交日期以老师通知为准。
 
-主要实验对象为[pallets/flask](https://github.com/pallets/flask)。代码、提交和发布由代码与版本模块从官方 Git/GitHub 来源补充。历史实验保留原采集与检索版本；当前版本可从公开冻结数据重建索引和图谱。
+10 月 30 日的早期实验以 Flask 为主。当前期末主线以 ItsDangerous 为主，使用 v10 的冻结数据重建索引和图谱。[材料版本说明](demo/final/材料说明.md)
 
 ## 检查规划资料
 
